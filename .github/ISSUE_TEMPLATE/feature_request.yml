@@ -1,0 +1,17 @@
+name: "Feature Request"
+description: "Propose a new packing kernel or policy improvement"
+title: "feat(<scope>): "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API
+    validations:
+      required: true

@@ -1,0 +1,17 @@
+name: "Bug Report"
+description: "Report a bug or soundness issue"
+title: "fix(<scope>): "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+    validations:
+      required: true

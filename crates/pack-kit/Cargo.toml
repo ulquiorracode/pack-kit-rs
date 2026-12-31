@@ -1,0 +1,38 @@
+[package]
+name = "pack-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-allocation #![no_std] structural multi-field packing: Mixed-Radix, BitPack Auto/Speed/Density policies, Chen-Ho DPD, Morton 2D/3D, and 1-byte odd-int carriers"
+readme = "../../README.md"
+keywords = ["bit-packing", "mixed-radix", "no-std", "zero-copy", "morton"]
+categories = ["encoding", "no-std", "data-structures", "embedded"]
+
+[features]
+default = ["std", "alloc", "derive", "odd-int", "silicon-kit", "align-kit", "zerocopy"]
+std = ["alloc", "silicon-kit?/std", "align-kit?/std"]
+alloc = ["align-kit?/alloc"]
+derive = ["dep:pack-kit-derive"]
+odd-int = ["dep:odd-int"]
+silicon-kit = ["dep:silicon-kit"]
+align-kit = ["dep:align-kit"]
+zerocopy = ["dep:zerocopy", "odd-int?/zerocopy"]
+
+[dependencies]
+pack-kit-derive = { workspace = true, optional = true }
+odd-int = { workspace = true, optional = true }
+silicon-kit = { workspace = true, optional = true }
+align-kit = { workspace = true, optional = true }
+zerocopy = { workspace = true, optional = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+proptest = { workspace = true }
+
+[[bench]]
+name = "pack_bench"
+harness = false
