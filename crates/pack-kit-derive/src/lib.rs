@@ -296,65 +296,118 @@ fn expand_pack(input: &DeriveInput) -> Result<proc_macro2::TokenStream, syn::Err
     let mut validate_checks = Vec::new();
 
     if use_density {
+        let use_u32_math = state_prod <= u32::MAX as u128;
         let mut stride: u64 = 1;
         for f in &fields {
             let fid = &f.ident;
             let setter_id = format_ident!("set_{}", fid);
             let radix = f.radix;
             let cur_stride = stride;
+            let cur_stride_u32 = cur_stride as u32;
+            let radix_u32 = radix as u32;
 
             match f.kind {
                 FieldKind::Bool => {
-                    getters.push(quote! {
-                        #[inline(always)]
-                        pub fn #fid(self) -> bool {
-                            ::pack_kit::math::extract_radix_u64::<#cur_stride, 2>(
-                                ::pack_kit::Carrier::to_u64(self.0)
-                            ) != 0
-                        }
-                    });
-                    setters.push(quote! {
-                        #[inline(always)]
-                        pub fn #setter_id(&mut self, val: bool) {
-                            let raw = ::pack_kit::Carrier::to_u64(self.0);
-                            let old_v = ::pack_kit::math::extract_radix_u64::<#cur_stride, 2>(raw);
-                            let updated = ::pack_kit::math::delta_splice_u64::<#cur_stride>(
-                                raw,
-                                old_v,
-                                val as u64,
-                            );
-                            self.0 = ::pack_kit::Carrier::from_u64_trunc(updated);
-                        }
-                    });
+                    if use_u32_math {
+                        getters.push(quote! {
+                            #[inline(always)]
+                            pub fn #fid(self) -> bool {
+                                ::pack_kit::math::extract_radix_u32::<#cur_stride_u32, 2>(
+                                    ::pack_kit::Carrier::to_u64(self.0) as u32
+                                ) != 0
+                            }
+                        });
+                        setters.push(quote! {
+                            #[inline(always)]
+                            pub fn #setter_id(&mut self, val: bool) {
+                                let raw = ::pack_kit::Carrier::to_u64(self.0) as u32;
+                                let old_v = ::pack_kit::math::extract_radix_u32::<#cur_stride_u32, 2>(raw);
+                                let updated = ::pack_kit::math::delta_splice_u32::<#cur_stride_u32>(
+                                    raw,
+                                    old_v,
+                                    val as u32,
+                                );
+                                self.0 = ::pack_kit::Carrier::from_u64_trunc(updated as u64);
+                            }
+                        });
+                    } else {
+                        getters.push(quote! {
+                            #[inline(always)]
+                            pub fn #fid(self) -> bool {
+                                ::pack_kit::math::extract_radix_u64::<#cur_stride, 2>(
+                                    ::pack_kit::Carrier::to_u64(self.0)
+                                ) != 0
+                            }
+                        });
+                        setters.push(quote! {
+                            #[inline(always)]
+                            pub fn #setter_id(&mut self, val: bool) {
+                                let raw = ::pack_kit::Carrier::to_u64(self.0);
+                                let old_v = ::pack_kit::math::extract_radix_u64::<#cur_stride, 2>(raw);
+                                let updated = ::pack_kit::math::delta_splice_u64::<#cur_stride>(
+                                    raw,
+                                    old_v,
+                                    val as u64,
+                                );
+                                self.0 = ::pack_kit::Carrier::from_u64_trunc(updated);
+                            }
+                        });
+                    }
                     pack_exprs.push(quote! {
                         acc += (self.#fid as u64) * #cur_stride;
                     });
                     unpack_fields.push(quote! { #fid: packed.#fid() });
                 }
                 FieldKind::Bounded(max_v) => {
-                    getters.push(quote! {
-                        #[inline(always)]
-                        pub fn #fid(self) -> ::pack_kit::Bounded<#max_v> {
-                            let v = ::pack_kit::math::extract_radix_u64::<#cur_stride, #radix>(
-                                ::pack_kit::Carrier::to_u64(self.0)
-                            );
-                            // SAFETY: `extract_radix_u64` returns `v % #radix < #max_v`.
-                            unsafe { ::pack_kit::Bounded::<#max_v>::new_unchecked(v) }
-                        }
-                    });
-                    setters.push(quote! {
-                        #[inline(always)]
-                        pub fn #setter_id(&mut self, val: ::pack_kit::Bounded<#max_v>) {
-                            let raw = ::pack_kit::Carrier::to_u64(self.0);
-                            let old_v = ::pack_kit::math::extract_radix_u64::<#cur_stride, #radix>(raw);
-                            let updated = ::pack_kit::math::delta_splice_u64::<#cur_stride>(
-                                raw,
-                                old_v,
-                                val.get(),
-                            );
-                            self.0 = ::pack_kit::Carrier::from_u64_trunc(updated);
-                        }
-                    });
+                    if use_u32_math {
+                        getters.push(quote! {
+                            #[inline(always)]
+                            pub fn #fid(self) -> ::pack_kit::Bounded<#max_v> {
+                                let v = ::pack_kit::math::extract_radix_u32::<#cur_stride_u32, #radix_u32>(
+                                    ::pack_kit::Carrier::to_u64(self.0) as u32
+                                ) as u64;
+                                // SAFETY: `extract_radix_u32` returns `v % #radix_u32 < #max_v`.
+                                unsafe { ::pack_kit::Bounded::<#max_v>::new_unchecked(v) }
+                            }
+                        });
+                        setters.push(quote! {
+                            #[inline(always)]
+                            pub fn #setter_id(&mut self, val: ::pack_kit::Bounded<#max_v>) {
+                                let raw = ::pack_kit::Carrier::to_u64(self.0) as u32;
+                                let old_v = ::pack_kit::math::extract_radix_u32::<#cur_stride_u32, #radix_u32>(raw);
+                                let updated = ::pack_kit::math::delta_splice_u32::<#cur_stride_u32>(
+                                    raw,
+                                    old_v,
+                                    val.get() as u32,
+                                );
+                                self.0 = ::pack_kit::Carrier::from_u64_trunc(updated as u64);
+                            }
+                        });
+                    } else {
+                        getters.push(quote! {
+                            #[inline(always)]
+                            pub fn #fid(self) -> ::pack_kit::Bounded<#max_v> {
+                                let v = ::pack_kit::math::extract_radix_u64::<#cur_stride, #radix>(
+                                    ::pack_kit::Carrier::to_u64(self.0)
+                                );
+                                // SAFETY: `extract_radix_u64` returns `v % #radix < #max_v`.
+                                unsafe { ::pack_kit::Bounded::<#max_v>::new_unchecked(v) }
+                            }
+                        });
+                        setters.push(quote! {
+                            #[inline(always)]
+                            pub fn #setter_id(&mut self, val: ::pack_kit::Bounded<#max_v>) {
+                                let raw = ::pack_kit::Carrier::to_u64(self.0);
+                                let old_v = ::pack_kit::math::extract_radix_u64::<#cur_stride, #radix>(raw);
+                                let updated = ::pack_kit::math::delta_splice_u64::<#cur_stride>(
+                                    raw,
+                                    old_v,
+                                    val.get(),
+                                );
+                                self.0 = ::pack_kit::Carrier::from_u64_trunc(updated);
+                            }
+                        });
+                    }
                     pack_exprs.push(quote! {
                         acc += self.#fid.get() * #cur_stride;
                     });

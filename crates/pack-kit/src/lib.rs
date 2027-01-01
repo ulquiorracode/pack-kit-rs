@@ -35,9 +35,9 @@ pub mod error;
 pub mod math;
 pub mod policy;
 
-pub use batch::{pack_slice_into, unpack_slice_into};
 #[cfg(all(feature = "alloc", feature = "align-kit"))]
-pub use batch::{pack_to_cacheline_vec, unpack_to_simd_vec};
+pub use batch::{PackedVec, pack_to_cacheline_vec, unpack_to_simd_vec};
+pub use batch::{pack_slice_into, unpack_slice_into};
 pub use bounded::Bounded;
 pub use carrier::{
     Carrier, Carrier1, Carrier2, Carrier3, Carrier4, Carrier5, Carrier6, Carrier7, Carrier8,
