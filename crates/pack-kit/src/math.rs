@@ -35,6 +35,32 @@ pub const fn delta_splice_u64<const STRIDE: u64>(raw: u64, old_val: u64, new_val
     }
 }
 
+/// Extracts a mixed-radix field `(raw / STRIDE) % RADIX` using 32-bit compile-time reciprocal
+/// multiply-shift (avoids 128-bit `mulhi` and halves register pressure when `total_states <= u32::MAX`).
+#[inline(always)]
+pub const fn extract_radix_u32<const STRIDE: u32, const RADIX: u32>(raw: u32) -> u32 {
+    const {
+        assert!(STRIDE >= 1, "STRIDE must be >= 1");
+        assert!(RADIX >= 2, "RADIX must be >= 2");
+    }
+    let shifted = if STRIDE == 1 { raw } else { raw / STRIDE };
+    shifted % RADIX
+}
+
+/// Updates a single mixed-radix field in-place in 32-bit arithmetic (~2 ALU cycles).
+#[inline(always)]
+pub const fn delta_splice_u32<const STRIDE: u32>(raw: u32, old_val: u32, new_val: u32) -> u32 {
+    const {
+        assert!(STRIDE >= 1, "STRIDE must be >= 1");
+    }
+    if STRIDE == 1 {
+        raw.wrapping_sub(old_val).wrapping_add(new_val)
+    } else {
+        raw.wrapping_sub(old_val.wrapping_mul(STRIDE))
+            .wrapping_add(new_val.wrapping_mul(STRIDE))
+    }
+}
+
 /// Extracts a bit-aligned field `(raw >> SHIFT) & MASK` in 1 cycle.
 #[inline(always)]
 pub const fn extract_bits_u64<const SHIFT: u32, const MASK: u64>(raw: u64) -> u64 {
