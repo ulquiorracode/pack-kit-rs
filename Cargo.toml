@@ -20,7 +20,7 @@ odd-int = { git = "https://github.com/ulquiorracode/odd-int-rs.git", branch = "d
 silicon-kit = { git = "https://github.com/ulquiorracode/silicon-kit-rs.git", branch = "dev", default-features = false, features = ["bits"] }
 align-kit = { git = "https://github.com/ulquiorracode/align-kit-rs.git", branch = "dev", default-features = false }
 zerocopy = { version = "0.8", default-features = false, features = ["derive"] }
-criterion = "0.5"
+criterion = "0.8"
 proptest = "1.10"
 
 [profile.release]
