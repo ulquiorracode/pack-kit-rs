@@ -38,12 +38,18 @@ pub const fn delta_splice_u64<const STRIDE: u64>(raw: u64, old_val: u64, new_val
 /// Extracts a bit-aligned field `(raw >> SHIFT) & MASK` in 1 cycle.
 #[inline(always)]
 pub const fn extract_bits_u64<const SHIFT: u32, const MASK: u64>(raw: u64) -> u64 {
+    const {
+        assert!(SHIFT < 64, "SHIFT must be < 64");
+    }
     (raw >> SHIFT) & MASK
 }
 
 /// Updates a bit-aligned field in-place in 2 cycles.
 #[inline(always)]
 pub const fn splice_bits_u64<const SHIFT: u32, const MASK: u64>(raw: u64, new_val: u64) -> u64 {
+    const {
+        assert!(SHIFT < 64, "SHIFT must be < 64");
+    }
     (raw & !(MASK << SHIFT)) | ((new_val & MASK) << SHIFT)
 }
 
